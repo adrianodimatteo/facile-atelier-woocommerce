@@ -18,6 +18,7 @@ Requisiti: WordPress 6.6+, PHP 8.2+, WooCommerce 9+ con carrello e checkout a bl
 | **Resi** dall'area cliente, con stati, note ed email | `includes/class-returns.php`, `includes/emails/`, `templates/emails/` |
 | **Recesso online** (art. 54-bis): `[ms_recesso]`, anche senza account | `includes/class-withdrawal.php` |
 | **Contratto ordini**: campo `ms_shop` nella REST e nei webhook degli ordini | `includes/class-channel-api.php` |
+| **Resa con qualsiasi tema**: badge, scheda del capo e pannello dei filtri (shortcode e blocco), salvo temi che disegnano da sé | `includes/class-frontend.php`, `templates/`, `assets/piece.*`, `assets/filters.*` |
 
 ## Installazione
 
@@ -29,11 +30,32 @@ Requisiti: WordPress 6.6+, PHP 8.2+, WooCommerce 9+ con carrello e checkout a bl
 
 ## Il tema
 
-Il plugin lavora con qualsiasi tema per le regole (cosa si compra, checkout, resi, ordini). Per ora **la resa sulla scheda e negli elenchi la decide il tema**, che legge i dati dal plugin:
+Il plugin lavora con qualsiasi tema, classico o a blocchi. Di default **disegna da sé** quello che serve ai pezzi unici, agganciandosi a WooCommerce:
 
-- `Piece::data( $product )`, `Piece::render_badges()`, `Piece::render_details()`: badge, condizione, misure;
-- `Filters::definitions()`, `Facets::state( $term )`, `Filters::base_url()`, `Filters::url()`: pannello dei filtri;
+- **card degli elenchi** (`loop`): badge pezzo unico / venduto / sconto sopra il titolo (`woocommerce_before_shop_loop_item_title`, o dopo l'immagine del blocco `woocommerce/product-image`); per i pezzi unici sparisce il «Saldi!» di WooCommerce;
+- **scheda del capo** (`single`): badge dopo il prezzo; condizione, nota «venduto», riquadro delle imperfezioni e tabella delle misure prima del modulo d'acquisto (`woocommerce_single_product_summary`, o i blocchi `woocommerce/product-price` e `woocommerce/add-to-cart-form`). Con misure diverse per taglia, la tabella segue la taglia scelta nel selettore delle varianti (`assets/piece.js`);
+- **pannello dei filtri** (`filters`): nelle categorie dello Shop e nella pagina negozio di WooCommerce se la sua query è limitata alla categoria radice (altrimenti elenca anche la vetrina e i conteggi non tornerebbero); non nei risultati di ricerca. Sopra i capi (`woocommerce_shop_loop_header` / `woocommerce_before_shop_loop`, o sopra il blocco Product Collection che eredita la query). Funziona come modulo GET senza JavaScript; con JavaScript (`assets/filters.js`) aggiorna capi, conteggi, «Ordina» e paginazione senza ricaricare e salva «Le tue misure» nel browser (`ms_misure`). Con le misure scritte la prima voce di «Ordina» diventa «Più vicini alle tue misure».
+
+Il pannello si mette anche dove si vuole con lo shortcode `[facile_atelier_filtri]` (attributo `class`) o con il blocco **Filtri del catalogo** (`facile-atelier/filtri`, categoria WooCommerce); uno solo per pagina, e solo nel catalogo dello Shop. CSS (`assets/piece.css`, `assets/filters.css`) e JS si caricano solo nelle pagine che li usano.
+
+**Template**: in `templates/` (`badges.php`, `single/condition.php`, `single/sold-note.php`, `single/defects.php`, `single/measures.php`, `filters/panel.php`, `filters/group.php`, `filters/measures.php`). Per cambiarne uno, copialo nel tema in `facile-atelier-woocommerce/<stesso percorso>` (es. `facile-atelier-woocommerce/filters/panel.php`); il filtro `facile_atelier_locate_template` sceglie un altro percorso. Il JS dei filtri si appoggia agli attributi `data-fa-*`: un template riscritto li deve tenere.
+
+**Aspetto**: classi `facile-*` (i badge restano `ms-badge`), colori dalle variabili CSS `--facile-ink`, `--facile-paper`, `--facile-line` (di default quelle del tema a blocchi `--wp--preset--color--contrast` / `--base`, poi nero e bianco); `--facile-drawer-top` è la distanza dall'alto del pannello a scomparsa (per un header fisso).
+
+**Un tema che disegna da sé** lo dichiara, tutto o in parte:
+
+```php
+add_theme_support( 'facile-atelier' );                          // tutto: il connettore non stampa niente
+add_theme_support( 'facile-atelier', array( 'filters' ) );      // solo il pannello dei filtri (parti: loop, single, filters)
+```
+
+Oppure il filtro `facile_atelier_default_rendering( $renders, $part )`. Un tema così legge i dati dal plugin:
+
+- `Piece::data( $product )`, `Piece::render_badges( $product )`, `Piece::render_details( $product )`: badge, condizione, imperfezioni, misure (con i template qui sopra);
+- `Filters::definitions()`, `Facets::state( $term )`, `Filters::base_url()`, `Filters::url()`, `Filters::default_order()`: pannello dei filtri;
 - `Catalog::root_term()`, `Catalog::tree()`, `Catalog::is_shop_product()`, `Catalog::deepest_category()`.
+
+Un tema con un suo elenco dei capi e il pannello del connettore: l'elenco (e se serve il conteggio) va in un elemento con `data-fa-results`, che il JS aggiorna; dopo ogni aggiornamento il documento riceve l'evento `facile-atelier:catalog-updated`. Se il sito definisce `window.msCleanUrl( url )`, i filtri la usano per togliere le misure dalla barra degli indirizzi.
 
 Le classi sono nel namespace `FacileAtelier\WooCommerce`.
 
@@ -51,6 +73,9 @@ Le classi sono nel namespace `FacileAtelier\WooCommerce`.
 | `ms_shop_return_days`, `ms_shop_return_transit_days` | giorni per il reso (14) e giorni in più per le spedizioni (5) |
 | `ms_shop_return_methods`, `ms_shop_return_store_address` | testi delle modalità di riconsegna; di default nome del sito e indirizzo del negozio dalle impostazioni di WooCommerce |
 | `ms_shop_withdrawal_recipient` | chi riceve le dichiarazioni di recesso (default: destinatario delle notifiche di magazzino, poi email dell'amministratore) |
+| `facile_atelier_default_rendering` | il connettore disegna una parte (`loop`, `single`, `filters`)? Default sì, salvo `add_theme_support( 'facile-atelier' )` |
+| `facile_atelier_is_piece` | quali prodotti ricevono badge e dettagli del pezzo unico (default: quelli in vendita) |
+| `facile_atelier_locate_template` | percorso di un template del connettore |
 
 Azione `facile_atelier_loaded`: il connettore è pronto (i plugin del negozio si agganciano qui).
 
@@ -89,6 +114,8 @@ Il rimborso non rimette il capo in vendita (`woocommerce_restock_refunded_items`
 
 Il prefisso `ms_` è quello del connettore ed è uguale su ogni negozio: è salvato nei dati o letto dal gestionale, quindi **non va rinominato**. Riguarda il campo REST `ms_shop`, i meta `_ms_return`, `_ms_defects`, `_ms_defects_accepted`, `_ms_fit`, le tassonomie `ms_<filtro>`, le opzioni `ms_shop_*`, le email `ms_return_*`, gli hook `ms_shop_*`, lo shortcode `[ms_recesso]` e le chiavi delle modalità di reso (`special-store`, `spedizione`).
 
+Li usano i temi e i contenuti, quindi restano stabili anche: il supporto del tema `facile-atelier`, lo shortcode `[facile_atelier_filtri]`, il blocco `facile-atelier/filtri`, i percorsi dei template, gli attributi `data-fa-*`, le classi `ms-badge*` e la chiave `ms_misure` del browser (le misure salvate dalle clienti).
+
 ## WP-CLI
 
 ```
@@ -100,5 +127,5 @@ wp facile-atelier status                        # prodotti in vendita / in vetri
 
 1. Aggiorna `Version` nell'intestazione di `facile-atelier-woocommerce.php` e la costante `FA_WC_VERSION`.
 2. Scrivi le novità in `CHANGELOG.md`.
-3. Commit e tag: `git tag v0.2.0 && git push --tags`.
+3. Commit e tag: `git tag v0.3.0 && git push --tags`.
 4. `bin/build-zip.sh` crea `dist/facile-atelier-woocommerce-<versione>.zip` dal commit corrente (solo i file del plugin: niente `bin/`, README, file di sviluppo).

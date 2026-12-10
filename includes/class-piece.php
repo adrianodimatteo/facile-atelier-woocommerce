@@ -22,8 +22,9 @@
  * Finché questi meta non arrivano, la scheda funziona lo stesso: le sezioni vuote
  * semplicemente non compaiono.
  *
- * Il tema decide dove stampare; il plugin fornisce i dati (`Piece::data()`) e un
- * markup di base (`Piece::render_*()`) che il tema può usare o sostituire.
+ * Il plugin fornisce i dati (`Piece::data()`) e il markup (`Piece::render_*()`, dai template
+ * in templates/): lo stampa da sé sugli hook di WooCommerce (class-frontend.php), a meno che il
+ * tema non dichiari add_theme_support( 'facile-atelier' ) e disegni da sé.
  *
  * @package FacileAtelier\WooCommerce
  */
@@ -469,59 +470,53 @@ final class Piece {
 		return (array) apply_filters( 'ms_shop_badges', $badges, $product );
 	}
 
-	public static function render_badges( \WC_Product $product ): string {
+	/**
+	 * Badge del capo (template badges.php), '' se non ce ne sono.
+	 *
+	 * @param \WC_Product $product Prodotto.
+	 * @param string      $context loop (card) | single (scheda) | '' (chiamata dal tema).
+	 */
+	public static function render_badges( \WC_Product $product, string $context = '' ): string {
 		$badges = self::badges( $product );
 		if ( ! $badges ) {
 			return '';
 		}
-		$html = '<ul class="ms-badges" aria-label="' . esc_attr__( 'Caratteristiche del capo', 'facile-atelier-woocommerce' ) . '">';
-		foreach ( $badges as $class => $label ) {
-			$html .= sprintf( '<li class="ms-badge ms-badge--%s">%s</li>', esc_attr( $class ), esc_html( $label ) );
-		}
-		return $html . '</ul>';
+		return trim(
+			Frontend::template(
+				'badges.php',
+				array(
+					'product' => $product,
+					'badges'  => $badges,
+					'context' => $context,
+				)
+			)
+		);
 	}
 
 	/**
-	 * Condizione e tabella misure. Vuoto se Facile Atelier non li ha ancora inviati.
+	 * Dettagli della scheda, in quest'ordine: avviso del capo venduto, condizione, imperfezioni
+	 * dichiarate, misure reali (una tabella per taglia). Vuoto se Facile Atelier non li ha ancora
+	 * inviati. Ogni parte è un template (single/*.php), sostituibile dal tema.
 	 */
 	public static function render_details( \WC_Product $product ): string {
 		$data = self::data( $product );
-		$html = '';
+		$args = array(
+			'product' => $product,
+			'data'    => $data,
+		);
 
-		if ( '' !== $data['condition'] ) {
-			$html .= sprintf(
-				'<p class="ms-condition"><span class="ms-condition__label">%s</span> %s</p>',
-				esc_html__( 'Condizione', 'facile-atelier-woocommerce' ),
-				esc_html( $data['condition'] )
-			);
-		}
+		$html  = $data['sold'] ? Frontend::template( 'single/sold-note.php', $args + array( 'category' => Catalog::deepest_category( $product->get_id() ) ) ) : '';
+		$html .= '' !== $data['condition'] ? Frontend::template( 'single/condition.php', $args ) : '';
+		$defects = $data['sold'] ? '' : Defects::text( $product );
+		$html   .= '' !== $defects ? Frontend::template( 'single/defects.php', $args + array( 'text' => $defects ) ) : '';
+		$html   .= $data['measure_sets'] ? Frontend::template(
+			'single/measures.php',
+			$args + array(
+				'sets' => $data['measure_sets'],
+				'base' => $data['measures'],
+			)
+		) : '';
 
-		$defects = Defects::text( $product );
-		if ( '' !== $defects ) {
-			$html .= '<p class="ms-condition"><span class="ms-condition__label">' . esc_html__( 'Imperfezioni', 'facile-atelier-woocommerce' ) . '</span> ' . nl2br( esc_html( $defects ) ) . '</p>';
-		}
-
-		if ( $data['measure_sets'] ) {
-			$html .= '<table class="ms-measures"><caption>' . esc_html__( 'Misure reali del capo', 'facile-atelier-woocommerce' ) . '</caption>';
-			foreach ( $data['measure_sets'] as $set ) {
-				$html .= '<tbody>';
-				if ( '' !== $set['label'] ) {
-					$html .= '<tr><th scope="rowgroup" colspan="2">' . esc_html( $set['label'] ) . '</th></tr>';
-				}
-				foreach ( $set['measures'] as $row ) {
-					$html .= sprintf(
-						'<tr><th scope="row">%s</th><td>%s <abbr title="%s">%s</abbr></td></tr>',
-						esc_html( $row['label'] ),
-						esc_html( $row['display'] ),
-						esc_attr( 'cm' === $row['unit'] ? __( 'centimetri', 'facile-atelier-woocommerce' ) : $row['unit'] ),
-						esc_html( $row['unit'] )
-					);
-				}
-				$html .= '</tbody>';
-			}
-			$html .= '</table>';
-		}
-
-		return $html ? '<div class="ms-piece-details">' . $html . '</div>' : '';
+		return '' !== trim( $html ) ? '<div class="facile-piece-details">' . $html . '</div>' : '';
 	}
 }

@@ -4,8 +4,8 @@
  *
  * Registro. Ogni filtro è una voce di Filters::definitions() (filtro WP `ms_shop_filters`):
  * chiave URL, etichetta, tipo di interfaccia, sorgente dei valori e ordinamento delle opzioni.
- * Il tema disegna la barra leggendo il registro, la query e i conteggi (class-facets.php)
- * si adattano da soli. Aggiungere un filtro = aggiungere una voce (vedi CLAUDE.md).
+ * Il pannello (templates/filters/, o quello del tema) si disegna leggendo il registro, la query
+ * e i conteggi (class-facets.php) si adattano da soli. Aggiungere un filtro = aggiungere una voce (vedi CLAUDE.md).
  *
  * Sorgenti:
  *  - attribute: un attributo locale di Facile Atelier (taglia, colore...), copiato in una
@@ -115,7 +115,7 @@ final class Filters {
 	 *  - empty     opzioni a zero nel contesto: hide (default) o disable (default per chips: la griglia delle taglie resta ferma).
 	 *  - codes     per measure: voci del gestionale che la alimentano, in ordine di preferenza (bust, chest);
 	 *  - tolerance per measure: [sotto, sopra] in cm (circonferenze 2/4, lunghezze 2/10, spalle 1/2).
-	 *  Le voci measure il tema le raccoglie in un solo gruppo, "Le tue misure", dove compare la prima.
+	 *  Le voci measure il pannello le raccoglie in un solo gruppo, "Le tue misure", dove compare la prima.
 	 *
 	 * @return array<string, array>
 	 */
@@ -799,7 +799,8 @@ final class Filters {
 		if ( '' !== $orderby ) {
 			$query[] = 'orderby=' . rawurlencode( $orderby );
 		}
-		return self::base_url() . ( $query ? '?' . implode( '&', $query ) : '' );
+		$base = self::base_url(); // Con i permalink semplici ha già una query (?product_cat=...).
+		return $base . ( $query ? ( str_contains( $base, '?' ) ? '&' : '?' ) . implode( '&', $query ) : '' );
 	}
 
 	/**
@@ -910,11 +911,20 @@ final class Filters {
 	}
 
 	/**
-	 * La cliente ha scelto un ordinamento ("Ordina")? "In evidenza" è il valore vuoto: non conta.
+	 * La cliente ha scelto un ordinamento ("Ordina")? Il valore vuoto ("In evidenza") e quello
+	 * predefinito del negozio (la prima voce di "Ordina" di WooCommerce) non contano.
 	 */
 	public static function chosen_order(): bool {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- sola lettura.
-		return isset( $_GET['orderby'] ) && '' !== sanitize_key( (string) wp_unslash( is_array( $_GET['orderby'] ) ? reset( $_GET['orderby'] ) : $_GET['orderby'] ) );
+		$orderby = isset( $_GET['orderby'] ) ? sanitize_key( (string) wp_unslash( is_array( $_GET['orderby'] ) ? reset( $_GET['orderby'] ) : $_GET['orderby'] ) ) : '';
+		return '' !== $orderby && self::default_order() !== $orderby;
+	}
+
+	/**
+	 * Ordinamento predefinito del catalogo di WooCommerce (menu_order, se non cambiato).
+	 */
+	public static function default_order(): string {
+		return sanitize_key( (string) apply_filters( 'woocommerce_default_catalog_orderby', get_option( 'woocommerce_default_catalog_orderby', 'menu_order' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook di WooCommerce.
 	}
 
 	/**

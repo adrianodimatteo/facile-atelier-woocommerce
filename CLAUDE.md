@@ -9,6 +9,7 @@ Connettore WordPress fra WooCommerce e il gestionale Facile Atelier, usato da pi
 - Contratto prodotti: lo scrive l'adapter `WooCommerceChannelAdapter.php` di Facile Atelier. Attributi taglia e colore restano **locali**.
 - PHP 8.2+, WordPress Coding Standards, namespace `FacileAtelier\WooCommerce`, text domain `facile-atelier-woocommerce`, testi in italiano. JS vanilla, niente jQuery.
 - Versione: `Version` nell'intestazione e `FA_WC_VERSION` sempre uguali (`bin/build-zip.sh` lo controlla), novità in CHANGELOG.md.
+- Resa (`class-frontend.php`, `templates/`): il connettore disegna badge, scheda e filtri con qualsiasi tema; i temi che disegnano da sé dichiarano `add_theme_support( 'facile-atelier' )` (il tema `marisaspose` lo fa). Classi CSS `facile-*`, mai `fa-*` (Font Awesome nei temi come Storefront le usa); gli attributi `data-fa-*` sono il contratto fra template e JS.
 
 ## Sviluppo e verifiche
 
@@ -16,4 +17,5 @@ La copia di lavoro sta in `C:\laragon\www\marisaspose\wp-content\plugins\facile-
 
 - `php -l` sui file toccati;
 - `wp facile-atelier status` e, dalla radice del sito, `wp eval-file tools/test-shop.php` (test del repository marisa-spose, solo in locale);
-- scheda, carrello e checkout nel browser, console compresa.
+- scheda, carrello e checkout nel browser, console compresa;
+- per la resa senza tema dedicato, un tema standard (Storefront o Twenty Twenty-Five) attivato solo per la prova. Il cambio tema fa partire la rigenerazione delle miniature di WooCommerce, che con il mu-plugin media del sito converte i file in WebP: prima della prova `add_filter( 'woocommerce_background_image_regeneration', '__return_false' )` (per esempio in un mu-plugin temporaneo), poi rimettere `marisaspose` e controllare widget e `theme_mods_marisaspose`.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Facile Atelier per WooCommerce
  * Description:       Collega il negozio WooCommerce al gestionale Facile Atelier: vetrina protetta (in vendita solo ciò che il gestionale pubblica in vendita), pezzi unici con condizione, misure e imperfezioni, capi venduti, filtri del catalogo, campi fattura, resi e recesso con il contratto ordini letto dal gestionale. Indipendente dal tema.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Author:            Facile Atelier
  * Author URI:        https://facileatelier.it
  * Requires at least: 6.6
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FA_WC_VERSION', '0.2.0' );
+define( 'FA_WC_VERSION', '0.3.0' );
 define( 'FA_WC_DIR', __DIR__ );
 define( 'FA_WC_URL', plugin_dir_url( __FILE__ ) );
 
@@ -58,6 +58,7 @@ const FA_WC_MODULES = array(
 	'withdrawal'     => 'Withdrawal',
 	'defects'        => 'Defects',
 	'channel-api'    => 'ChannelApi',
+	'frontend'       => 'Frontend',
 );
 
 add_action(

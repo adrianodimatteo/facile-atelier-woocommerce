@@ -1,0 +1,263 @@
+/*
+ * Facile Atelier — pannello dei filtri del catalogo (templates/filters/*).
+ * Stile minimo e neutro: caratteri e colori del tema, filetti da 1px, niente ombre. Caricato solo
+ * dove c'è il pannello. Variabili per il tema:
+ *   --facile-ink    colore pieno (scelta attiva, badge), default il «contrast» del tema a blocchi;
+ *   --facile-paper  sfondo di tendine e pannello, default il «base» del tema a blocchi;
+ *   --facile-line   filetti, default il colore del testo al 20%;
+ *   --facile-drawer-top  distanza del pannello dall'alto (barra di un header fisso).
+ *
+ * Un solo insieme di gruppi, tre presentazioni:
+ *  - riga (con o senza JS, da 768 px): «Filtri» e tendine dei gruppi rapidi;
+ *  - pannello «Filtri» (.is-drawer, con JS): a schermo intero su telefono, di lato su desktop;
+ *  - telefono senza JS: gruppi a fisarmonica nel flusso della pagina.
+ */
+
+.facile-filters {
+	--facile-ink-c: var(--facile-ink, var(--wp--preset--color--contrast, #1e1e1e));
+	--facile-paper-c: var(--facile-paper, var(--wp--preset--color--base, #fff));
+	--facile-line-c: var(--facile-line, color-mix(in srgb, currentColor 20%, transparent));
+	position: relative;
+	margin: 0 0 1.5rem;
+	border-block: 1px solid var(--facile-line-c);
+}
+
+.facile-screen-reader-text {
+	position: absolute !important;
+	width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+	overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+.facile-filters button,
+.facile-filters input { font: inherit; color: inherit; }
+
+/* ---------- Riga ---------- */
+
+.facile-filters__bar { display: flex; flex-wrap: wrap; align-items: stretch; }
+
+.facile-filters__open {
+	display: inline-flex; align-items: center; gap: 0.5rem;
+	min-height: 2.75rem; padding: 0 1rem 0 0; margin: 0 0.25rem 0 0;
+	background: none; border: 0; border-right: 1px solid var(--facile-line-c); border-radius: 0;
+	font-weight: 600; cursor: pointer;
+}
+.facile-filters__open[hidden] { display: none; }
+.facile-filters__badge {
+	display: inline-grid; place-items: center;
+	min-width: 1.375rem; height: 1.375rem; padding: 0 0.3rem;
+	background: var(--facile-ink-c); color: var(--facile-paper-c);
+	font-size: 0.75rem; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Gruppo: tendina nella riga, fisarmonica nel pannello ---------- */
+
+.facile-filters__groups { display: flex; flex-wrap: wrap; }
+.facile-filter { position: relative; }
+.facile-filter__summary {
+	display: flex; align-items: center; gap: 0.5rem;
+	min-height: 2.75rem; padding: 0 0.875rem;
+	list-style: none; cursor: pointer; white-space: nowrap;
+}
+.facile-filter__summary::-webkit-details-marker { display: none; }
+.facile-filter__summary::marker { content: ""; }
+.facile-filter__summary:hover .facile-filter__name { text-decoration: underline; text-underline-offset: 0.3em; }
+.facile-filter__chosen {
+	max-width: 9rem; overflow: hidden; text-overflow: ellipsis;
+	font-size: 0.875em; opacity: 0.75; font-variant-numeric: tabular-nums;
+}
+.facile-filter__chosen:empty { display: none; }
+.facile-filter__chevron { flex: none; transition: transform 0.2s ease-out; }
+.facile-filter[open] .facile-filter__chevron { transform: rotate(180deg); }
+
+.facile-filter__panel {
+	position: absolute; top: 100%; left: 0; z-index: 30;
+	min-width: 16rem; max-height: min(26rem, 60vh); overflow-y: auto;
+	padding: 0.75rem 1rem 1rem;
+	background: var(--facile-paper-c); border: 1px solid var(--facile-line-c);
+}
+.facile-filter__fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.facile-filter__options { list-style: none; margin: 0; padding: 0; }
+.facile-filter__options li { margin: 0; }
+.facile-filter__options li[hidden] { display: none; }
+.facile-filter__apply { margin-top: 0.75rem; width: 100%; }
+
+.facile-filter__option {
+	display: flex; align-items: center; gap: 0.625rem;
+	min-height: 2.5rem; margin: 0; cursor: pointer;
+}
+.facile-filter__option input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--facile-ink-c); cursor: pointer; }
+.facile-filter__text { flex: 1 1 auto; min-width: 0; }
+.facile-filter__count { margin-left: auto; font-size: 0.875em; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.facile-filter__option.is-empty { opacity: 0.45; cursor: default; }
+.facile-filter__option.is-empty input { cursor: default; }
+.facile-filter--hide-empty .facile-filter__option.is-empty { display: none; }
+
+/* Colore: campione quadrato col filetto (anche il bianco si vede). */
+.facile-filter__swatch {
+	flex: none; width: 1rem; height: 1rem;
+	background: var(--facile-swatch, transparent); border: 1px solid var(--facile-line-c);
+}
+.facile-filter__swatch--none { background: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+
+/* Taglie: quadrati, nel pannello e nella riga rapida. */
+.facile-filter--chips .facile-filter__options { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.facile-filter--chips .facile-filter__count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.facile-filter--chips .facile-filter__option,
+.facile-chip { position: relative; display: block; min-height: 0; margin: 0; }
+.facile-filter--chips .facile-filter__option input,
+.facile-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.facile-filter--chips .facile-filter__text,
+.facile-chip span {
+	display: grid; place-items: center;
+	min-width: 2.75rem; height: 2.75rem; padding: 0 0.6rem;
+	border: 1px solid var(--facile-line-c);
+	font-variant-numeric: tabular-nums;
+}
+.facile-filter--chips .facile-filter__option:not(.is-empty):hover .facile-filter__text,
+.facile-chip:not(.is-empty):hover span { border-color: currentColor; }
+.facile-filter--chips .facile-filter__option input:checked ~ .facile-filter__text,
+.facile-chip input:checked + span { background: var(--facile-ink-c); border-color: var(--facile-ink-c); color: var(--facile-paper-c); }
+.facile-filter--chips .facile-filter__option input:focus-visible ~ .facile-filter__text,
+.facile-chip input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 2px; }
+.facile-filter--chips .facile-filter__option.is-empty,
+.facile-chip.is-empty { opacity: 1; }
+.facile-filter--chips .facile-filter__option.is-empty .facile-filter__text,
+.facile-chip.is-empty span { opacity: 0.45; text-decoration: line-through; }
+
+/* Ricerca nei gruppi lunghi (marche). */
+.facile-filter__search { display: block; margin-bottom: 0.5rem; }
+.facile-filter__search[hidden] { display: none; }
+.facile-filter__search-input { width: 100%; box-sizing: border-box; }
+
+/* Le tue misure. */
+.facile-filter--measure .facile-filter__panel { min-width: 20rem; }
+.facile-filter__hint,
+.facile-filter__privacy { margin: 0; font-size: 0.875em; line-height: 1.5; opacity: 0.8; }
+.facile-filter__privacy { margin-top: 0.75rem; }
+.facile-filter__measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+.facile-filter__measure-label { display: block; margin-bottom: 0.25rem; font-size: 0.875em; }
+.facile-filter__measure-input { position: relative; display: block; }
+.facile-filter__measure-input input { width: 100%; box-sizing: border-box; padding-right: 2rem; }
+.facile-filter__measure-unit { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); font-size: 0.875em; opacity: 0.7; pointer-events: none; }
+.facile-filter__measure.is-invalid input { outline: 2px dashed currentColor; outline-offset: 1px; }
+.facile-filter__measures-all { margin-top: 0.5rem; }
+.facile-filter__saved {
+	min-height: 2.75rem; margin-top: 0.25rem; padding: 0;
+	background: none; border: 0; cursor: pointer;
+	text-decoration: underline; text-underline-offset: 0.3em;
+}
+.facile-filter__saved[hidden] { display: none; }
+
+/* ---------- Riga rapida delle taglie (telefono) ---------- */
+
+.facile-filters__pinned { display: none; }
+
+/* ---------- Filtri attivi ---------- */
+
+.facile-filters__active:empty { display: none; }
+.facile-filters__chips {
+	list-style: none; margin: 0; padding: 0.625rem 0;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+	border-top: 1px solid var(--facile-line-c);
+}
+.facile-filters__chips li { margin: 0; }
+.facile-filters__chip {
+	display: inline-flex; align-items: center; gap: 0.5rem;
+	min-height: 2.25rem; padding: 0 0.75rem;
+	border: 1px solid currentColor; color: inherit;
+	font-size: 0.875em; text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.facile-filters__chip:hover { background: var(--facile-ink-c); border-color: var(--facile-ink-c); color: var(--facile-paper-c); }
+.facile-filters__clear-all { font-size: 0.875em; color: inherit; }
+
+/* ---------- Pannello «Filtri» ---------- */
+
+.facile-filters__head,
+.facile-filters__foot { display: none; }
+
+@media (min-width: 768px) {
+	.facile-filters:not(.is-drawer) .facile-filters__drawer { display: contents; }
+	.facile-filters.is-enhanced:not(.is-drawer) .facile-filter--more { display: none; }
+	.facile-filters.is-enhanced:not(.is-drawer) .facile-filter__apply { display: none; }
+}
+
+.facile-filters.is-drawer .facile-filters__drawer {
+	position: fixed; z-index: 100000; inset: var(--facile-drawer-top, 0) 0 0 auto;
+	display: flex; flex-direction: column;
+	width: min(26rem, 100%);
+	background: var(--facile-paper-c); border-left: 1px solid var(--facile-line-c);
+}
+.admin-bar .facile-filters.is-drawer .facile-filters__drawer { top: calc(var(--facile-drawer-top, 0px) + var(--wp-admin--admin-bar--height, 32px)); }
+.facile-filters.is-drawer .facile-filters__head {
+	display: flex; align-items: center; justify-content: space-between;
+	min-height: 3.5rem; padding: 0 1.25rem;
+	border-bottom: 1px solid var(--facile-line-c);
+}
+.facile-filters__title { margin: 0; font-weight: 600; }
+.facile-filters__close {
+	display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -0.75rem; padding: 0;
+	background: none; border: 0; cursor: pointer;
+}
+.facile-filters.is-drawer .facile-filters__groups {
+	display: block; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 0 1.25rem;
+}
+.facile-filters.is-drawer .facile-filter { border-bottom: 1px solid var(--facile-line-c); }
+.facile-filters.is-drawer .facile-filter__summary { min-height: 3.25rem; padding: 0; }
+.facile-filters.is-drawer .facile-filter__chosen { margin-left: auto; max-width: 12rem; }
+.facile-filters.is-drawer .facile-filter__panel {
+	position: static; min-width: 0; max-height: none; overflow: visible;
+	padding: 0 0 1rem; border: 0; background: none;
+}
+.facile-filters.is-drawer .facile-filter__apply { display: none; }
+.facile-filters.is-drawer .facile-filters__foot {
+	display: grid; grid-template-columns: 1fr 2fr; gap: 0.625rem;
+	padding: 1rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+	border-top: 1px solid var(--facile-line-c);
+}
+.facile-filters__foot .button { display: inline-flex; align-items: center; justify-content: center; margin: 0; text-align: center; }
+
+.facile-filters__backdrop {
+	position: fixed; inset: 0; z-index: 99999;
+	background: color-mix(in srgb, var(--facile-ink-c) 40%, transparent);
+}
+.facile-filters__backdrop[hidden] { display: none; }
+.facile-filters-open { overflow: hidden; }
+
+/* ---------- Telefono ---------- */
+
+@media (max-width: 767px) {
+	/* Con JS: il pannello sta chiuso finché non si tocca «Filtri»; le taglie restano qui. */
+	.facile-filters.is-enhanced:not(.is-drawer) .facile-filters__drawer { display: none; }
+	.facile-filters.is-drawer .facile-filters__drawer { width: 100%; border-left: 0; }
+	.facile-filters.is-enhanced .facile-filters__pinned {
+		display: flex; gap: 0.375rem;
+		padding: 0 0 0.75rem;
+		overflow-x: auto; scrollbar-width: none;
+	}
+	.facile-filters__pinned::-webkit-scrollbar { display: none; }
+	.facile-filters__pinned .facile-chip { flex: none; }
+	.facile-filters__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.facile-filters__chips li { flex: none; }
+	.facile-filters__chip { min-height: 2.75rem; }
+
+	/* Senza JS: tutto nel flusso, «Mostra» in fondo. */
+	.facile-filters:not(.is-enhanced) .facile-filters__drawer { display: block; flex-basis: 100%; }
+	.facile-filters:not(.is-enhanced) .facile-filters__groups { display: block; }
+	.facile-filters:not(.is-enhanced) .facile-filter { border-bottom: 1px solid var(--facile-line-c); }
+	.facile-filters:not(.is-enhanced) .facile-filter__summary { padding: 0; }
+	.facile-filters:not(.is-enhanced) .facile-filter__panel { position: static; min-width: 0; max-height: none; padding: 0 0 1rem; border: 0; background: none; }
+	.facile-filters:not(.is-enhanced) .facile-filter__apply { display: none; }
+	.facile-filters:not(.is-enhanced) .facile-filters__foot { display: grid; grid-template-columns: 1fr 2fr; gap: 0.625rem; padding: 1rem 0; }
+}
+
+/* ---------- Risultati ---------- */
+
+.facile-results.is-loading,
+.facile-results-part.is-loading { opacity: 0.5; transition: opacity 0.2s ease-out; }
+[data-fa-results]:focus { outline: 0; }
+.facile-results__clear { margin: 1rem 0; }
+
+@media (prefers-reduced-motion: reduce) {
+	.facile-filter__chevron,
+	.facile-results.is-loading { transition-duration: 0.01ms; }
+}
